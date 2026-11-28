@@ -53,3 +53,18 @@ GET 请求使用查询参数，POST 表单使用 `application/x-www-form-urlenco
 `workbench.runtime.connect_database` 配置连接。`initialize_database` 负责新库初始化。`lesson.session.open_session`、`lesson.groups.register_group`、`lesson.order.confirm_photo_order`、`layout.revisions.save_layout` 和 `critique.notes.record_note` 由调用者在事务中执行。`press.context.load_press_context`、`press.options.available_options` 和 `press.options.layout_is_possible` 在同一读取事务内用于校样。`press.issue.issue_selection` 和 `critique.close.close_session` 接收空闲连接并管理各自的写事务。`press.sheets.read_sheet`、`critique.notes.read_page_notes` 和 `critique.close.read_closeout` 读取持久结果。域错误由相应模块的异常报告。
 
 完整回归覆盖组及卡序、无效替换、联合选签、相关和无关改卡后的原表单重投、全场无解、历史页与讲评册、错误格位以及初始化和签存的原子性。演示打印实际取得的代号、后续 X 校样、原片和收课册出处。
+
+## 对照讲评（CONTRAST-REVIEWS.md）
+
+启用了对照讲评的签页只接受跨两格的对照评语，原单格录评入口对该页返回 409；未启用的签页、普通讲评和旧册沿用原规则。教师台与甲（A）、乙（B）两张讲评桌各持独立数据库，仅通过下载、导入的拨件、评语件和结束归还件交接，报文可延迟、乱序、重复投递。
+
+```sh
+python3 -B -m workbench.runtime serve --db desk-a.sqlite3 --port 8001 --empty --desk A
+python3 -B -m workbench.runtime serve --db desk-b.sqlite3 --port 8002 --empty --desk B
+python3 -B pair_lab.py drill
+```
+
+- 教师台：`GET /contrast`、`POST /contrast/enable`、`POST /contrast/regrant`、`POST /contrast/import`，拨件与来件经 `/contrast/download` 领取。
+- 讲评桌：`GET /desk`、`POST /desk/import`、`POST /desk/note`、`POST /desk/finish`，结果按 `GET /desk/note?request=…`、`GET /desk/finish?grant=…` 查回，原件经 `/desk/download` 下载。
+- 两侧导入均为 `multipart/form-data`，文件字段名 `packet`，按下载所得完整字节提交。业务冲突（改参、余额不足、错桌错页）返回 409 并保留原账，桌端回显当前余量。
+- `pair_lab.py drill` 演示先收甲归还、给乙再拨、补齐正文后领册的完整流程；`check_project.py` 在原完整回归之外执行该四格演练。

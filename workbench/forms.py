@@ -66,3 +66,41 @@ def sign_fields(session_id: str, selection: Iterable[tuple[int, str]]) -> tuple[
     for group_id, label in selection:
         fields.extend((('group', str(group_id)), ('label', label)))
     return tuple(fields)
+
+
+def parse_multipart(body: bytes, content_type: str) -> dict[str, list[bytes | str]]:
+    """解析仅含普通字段与单个 packet 文件字段的 multipart 表单。"""
+    marker = 'boundary='
+    index = content_type.find(marker)
+    if index < 0:
+        raise InvalidSelectionForm('缺少 multipart 边界。')
+    boundary = content_type[index + len(marker):].strip().strip('"').encode('ascii')
+    delimiter = b'--' + boundary
+    parts = body.split(delimiter)
+    if not parts or parts[0] != b'' or parts[-1] not in (b'--\r\n', b'--'):
+        raise InvalidSelectionForm('multipart 表单不完整。')
+    fields: dict[str, list[bytes | str]] = {}
+    for part in parts[1:-1]:
+        if not part.startswith(b'\r\n'):
+            continue
+        content = part[2:]
+        if content.endswith(b'\r\n'):
+            content = content[:-2]
+        header_blob, _, payload = content.partition(b'\r\n\r\n')
+        if not _:
+            continue
+        headers = {}
+        for line in header_blob.decode('ascii', errors='strict').split('\r\n'):
+            name, sep, value = line.partition(':')
+            if sep:
+                headers[name.strip().lower()] = value.strip()
+        disposition = headers.get('content-disposition', '')
+        if 'name="' not in disposition:
+            continue
+        field_name = disposition.split('name="', 1)[1].split('"', 1)[0]
+        if 'filename="' in disposition:
+            if field_name == 'packet':
+                fields[field_name] = payload
+        else:
+            fields.setdefault(field_name, []).append(payload.decode('utf-8'))
+    return fields

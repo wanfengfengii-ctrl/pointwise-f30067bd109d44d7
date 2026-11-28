@@ -106,6 +106,7 @@ def render_prepare(
 <section><h2>匿名校样</h2><form method="get" action="/preview">{session_field}
 {checks}<button>查看校样</button></form></section>
 <section><h2>纸页讲评和收课</h2><ul>{pages}</ul>
+<p><a class="teacher" href="/contrast?session={escape(session.id)}">打开对照讲评办理入口</a></p>
 <form method="post" action="/closeout">{session_field}<button>领取讲评册</button></form></section>''')
 
 

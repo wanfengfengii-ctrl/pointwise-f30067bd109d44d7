@@ -54,6 +54,7 @@ def initialize_database(db: sqlite3.Connection, catalog: PhotoCatalog, sample: d
 
 def create_application(
     db_path: str | Path, sample_path: str | Path = DEFAULT_SAMPLE, *, seed: bool = True,
+    desk: str | None = None,
 ) -> WorkbenchApp:
     sample_path = Path(sample_path)
     sample = json.loads(sample_path.read_text(encoding='utf-8'))
@@ -61,7 +62,7 @@ def create_application(
     connect = partial(connect_database, db_path)
     with closing(connect()) as db:
         initialize_database(db, catalog, sample if seed else None)
-    return WorkbenchApp(connect, catalog)
+    return WorkbenchApp(connect, catalog, desk=desk)
 
 
 def _demo_request(app: WorkbenchApp, method: str, path: str, fields=()):
@@ -148,12 +149,13 @@ def main(argv: list[str] | None = None) -> None:
     serve.add_argument('--db', type=Path, default=Path('workshop.sqlite3'))
     serve.add_argument('--port', type=int, default=8000)
     serve.add_argument('--empty', action='store_true', help='首次初始化时不导入样例场次')
+    serve.add_argument('--desk', choices=('A', 'B'), default=None, help='以讲评桌身份启动（甲 A、乙 B）')
     commands.add_parser('demo', help='演示签页、讲评与收课')
     args = parser.parse_args(argv)
     if args.command == 'demo':
         _demo()
         return
-    app = create_application(args.db, seed=not args.empty)
+    app = create_application(args.db, seed=not args.empty, desk=args.desk)
     with make_server('127.0.0.1', args.port, app) as server:
         print(f'http://127.0.0.1:{server.server_port}/', flush=True)
         try:
