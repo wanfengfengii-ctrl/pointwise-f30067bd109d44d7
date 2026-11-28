@@ -1,0 +1,14 @@
+{
+  "archive": "photos.zip.b64",
+  "album": {"P1": "p1.png", "P2": "p2.png", "P3": "p3.png", "P4": "p4.png", "P5": "p5.png"},
+  "session": {"id": "weekend", "title": "周末摄影讲评课"},
+  "groups": [
+    {"key": "A", "title": "A", "photos": ["P1", "P2", "P3"]},
+    {"key": "B", "title": "B", "photos": ["P4"]},
+    {"key": "X", "title": "X", "photos": ["P5"]},
+    {"key": "U", "title": "U", "photos": ["P2"]},
+    {"key": "V", "title": "V", "photos": ["P4"]}
+  ],
+  "cards": [["A", "X"], ["X", "B"]],
+  "labels": ["1", "2"]
+}
